@@ -300,39 +300,6 @@ if (typingElement) {
 
 }
 
-/* ==========================================================
-   Hero Visual Entrance
-========================================================== */
-
-const heroPortrait = document.querySelector(".hero-image img");
-const heroQACards = document.querySelectorAll(".hero-qa-card");
-const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-if (window.anime && !prefersReducedMotion) {
-
-    if (heroPortrait) {
-        window.anime({
-            targets: heroPortrait,
-            opacity: [0, 1],
-            scale: [0.96, 1],
-            duration: 850,
-            easing: "easeOutCubic"
-        });
-    }
-
-    if (heroQACards.length) {
-        window.anime({
-            targets: heroQACards,
-            opacity: [0, 1],
-            translateY: [14, 0],
-            delay: window.anime.stagger(140, { start: 220 }),
-            duration: 650,
-            easing: "easeOutCubic"
-        });
-    }
-
-}
-
 window.addEventListener("load",()=>{
 
     const loader=document.getElementById("loader");
@@ -373,36 +340,62 @@ const contactForm = document.querySelector(".contact-form form");
 
 if (contactForm) {
 
-    contactForm.addEventListener("submit", (event) => {
+    const submitButton = contactForm.querySelector("button[type='submit']");
+    const formStatus = contactForm.querySelector(".form-status");
 
-        event.preventDefault();
+    if (!submitButton || !formStatus) {
+        console.error("Contact form is missing its submit button or status message.");
+    } else {
+        contactForm.addEventListener("submit", async (event) => {
+            event.preventDefault();
 
-        const submitButton = contactForm.querySelector("button[type='submit']");
+            if (!contactForm.reportValidity()) {
+                return;
+            }
 
-        if (submitButton) {
             submitButton.disabled = true;
-            submitButton.innerHTML = '<i class="fas fa-check"></i> Message Sent';
-        }
+            submitButton.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Sending...';
+            formStatus.textContent = "";
+            delete formStatus.dataset.state;
+            contactForm.setAttribute("aria-busy", "true");
 
-        const formData = new FormData(contactForm);
-        const name = (formData.get("name") || "").toString().trim();
-        const email = (formData.get("email") || "").toString().trim();
-        const subject = (formData.get("subject") || "").toString().trim();
-        const message = (formData.get("message") || "").toString().trim();
+            try {
+                const payload = Object.fromEntries(new FormData(contactForm).entries());
+                const response = await fetch(contactForm.action, {
+                    method: "POST",
+                    headers: {
+                        "Accept": "application/json",
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify(payload)
+                });
 
-        const mailtoLink = `mailto:gio.barrameda25@gmail.com?subject=${encodeURIComponent(subject || "Portfolio Inquiry")}&body=${encodeURIComponent(`Name: ${name}\nEmail: ${email}\n\nMessage:\n${message}`)}`;
+                let result = null;
+                try {
+                    result = await response.json();
+                } catch {
+                    result = null;
+                }
 
-        window.location.href = mailtoLink;
+                if (!response.ok) {
+                    throw new Error(result?.error || "Your message could not be sent. Please try again.");
+                }
 
-        contactForm.reset();
-
-        setTimeout(() => {
-            if (submitButton) {
+                formStatus.dataset.state = "success";
+                formStatus.textContent = result?.message || "Your message was sent. Thank you!";
+                contactForm.reset();
+            } catch (error) {
+                console.error("Contact form submission failed:", error);
+                formStatus.dataset.state = "error";
+                formStatus.textContent = error instanceof Error
+                    ? error.message
+                    : "Your message could not be sent. Please try again.";
+            } finally {
                 submitButton.disabled = false;
                 submitButton.innerHTML = '<i class="fas fa-paper-plane"></i> Send Message';
+                contactForm.removeAttribute("aria-busy");
             }
-        }, 2500);
-
-    });
+        });
+    }
 
 }
