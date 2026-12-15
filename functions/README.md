@@ -1,26 +1,30 @@
-# Contact form setup
+# Cloudflare Worker and contact form setup
 
-The portfolio sends contact form submissions to `/api/contact` through a
-Cloudflare Pages Function. The recipient address and email provider key are
-kept in server-side environment variables and are not included in the site.
+The portfolio serves its static files through a Cloudflare Worker with Static
+Assets. The contact handler in `functions/api/contact.js` is compiled into
+that Worker as part of the build. Its recipient address and email provider key
+are kept in server-side environment variables and are not included in the site.
 
-## Configure Cloudflare Pages
+## Configure the Cloudflare Worker
 
 1. Verify a sender domain in Resend and create an API key.
-2. In the Cloudflare Pages project settings, add these variables for both
-   Production and Preview:
+2. In the Cloudflare Worker settings, add these variables for Production and
+   Preview:
    - `RESEND_API_KEY` — add as a secret.
    - `CONTACT_EMAIL` — the inbox that should receive messages.
    - `RESEND_FROM_EMAIL` — a sender address on the domain verified in Resend.
 3. Add a Cloudflare rate-limiting rule for `POST /api/contact` (for example,
    five requests per IP every ten minutes).
 
-## Local development
+## Build and local development
 
-Create a `.dev.vars` file in the repository root with the same three variable
-names. It is ignored by Git; do not commit real credentials. Run the Pages
-project with Wrangler, using `public` as the build output directory.
+`npm run build` copies the static site to `public` and compiles the function
+to `dist/worker/index.js`. The root `wrangler.jsonc` configures that Worker
+and points its Static Assets directory at `public`.
 
-The function must remain in the repository-root `functions` directory; it is
-not copied into `public` by the static build script. Firebase Hosting does not
-run Cloudflare Pages Functions.
+For local development, create a `.dev.vars` file in the repository root with
+the same three variable names. It is ignored by Git; do not commit real
+credentials. Run `npm run build`, then `npx wrangler dev`.
+
+Keep the Pages-style handlers in the repository-root `functions` directory.
+Cloudflare Workers Builds should use `npm run build` as its build command.

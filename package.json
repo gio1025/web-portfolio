@@ -3,6 +3,9 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "build": "node scripts/build.mjs"
+    "build": "node scripts/build.mjs && wrangler pages functions build --outdir=./dist/worker/ --compatibility-date=2026-12-15"
+  },
+  "devDependencies": {
+    "wrangler": "^4.173.1"
   }
 }
