@@ -342,6 +342,22 @@ if (contactForm) {
 
     const submitButton = contactForm.querySelector("button[type='submit']");
     const formStatus = contactForm.querySelector(".form-status");
+    const messageField = contactForm.querySelector("#contact-message");
+    let messageCounter = null;
+
+    if (messageField) {
+        messageCounter = document.createElement("span");
+        messageCounter.className = "message-counter";
+        messageCounter.setAttribute("aria-live", "polite");
+        messageField.closest(".form-field").appendChild(messageCounter);
+
+        const updateMessageCounter = () => {
+            messageCounter.textContent = `${messageField.value.length} / ${messageField.maxLength}`;
+        };
+
+        messageField.addEventListener("input", updateMessageCounter);
+        updateMessageCounter();
+    }
 
     if (!submitButton || !formStatus) {
         console.error("Contact form is missing its submit button or status message.");

@@ -336,12 +336,104 @@ window.addEventListener("scroll",()=>{
 
 });
 
+const projectsCarousel = document.querySelector(".projects-carousel");
+
+if (projectsCarousel) {
+    const projectsGrid = projectsCarousel.querySelector(".projects-grid");
+    const projectCards = Array.from(projectsCarousel.querySelectorAll(".project-card"));
+    const previousButton = projectsCarousel.querySelector(".project-slider-prev");
+    const nextButton = projectsCarousel.querySelector(".project-slider-next");
+    const sliderStatus = projectsCarousel.querySelector(".project-slider-status");
+
+    if (projectsGrid && previousButton && nextButton && projectCards.length) {
+        const getVisibleCount = () => {
+            if (window.innerWidth <= 860) {
+                return 1;
+            }
+            if (window.innerWidth <= 1100) {
+                return 2;
+            }
+            return 3;
+        };
+
+        const getCurrentIndex = () => {
+            if (!projectsGrid.scrollWidth) {
+                return 0;
+            }
+            const cardWidth = projectCards[0].getBoundingClientRect().width;
+            const gap = parseFloat(getComputedStyle(projectsGrid).columnGap) || 0;
+            return Math.round(projectsGrid.scrollLeft / (cardWidth + gap));
+        };
+
+        const updateSlider = () => {
+            const maxIndex = Math.max(0, projectCards.length - getVisibleCount());
+            const currentIndex = Math.min(getCurrentIndex(), maxIndex);
+
+            previousButton.disabled = currentIndex === 0;
+            nextButton.disabled = currentIndex >= maxIndex;
+
+            if (sliderStatus) {
+                sliderStatus.textContent = `Project ${currentIndex + 1} of ${projectCards.length}`;
+            }
+        };
+
+        const scrollToCard = (index) => {
+            const card = projectCards[Math.max(0, Math.min(index, projectCards.length - 1))];
+            if (card) {
+                projectsGrid.scrollTo({
+                    left: card.offsetLeft,
+                    behavior: "smooth"
+                });
+            }
+        };
+
+        previousButton.addEventListener("click", () => {
+            scrollToCard(Math.max(0, getCurrentIndex() - 1));
+        });
+
+        nextButton.addEventListener("click", () => {
+            scrollToCard(Math.min(projectCards.length - 1, getCurrentIndex() + 1));
+        });
+
+        projectsGrid.addEventListener("keydown", (event) => {
+            if (event.key === "ArrowLeft") {
+                event.preventDefault();
+                previousButton.click();
+            } else if (event.key === "ArrowRight") {
+                event.preventDefault();
+                nextButton.click();
+            }
+        });
+
+        projectsGrid.addEventListener("scroll", updateSlider, { passive: true });
+        window.addEventListener("resize", updateSlider);
+
+        updateSlider();
+    }
+}
+
 const contactForm = document.querySelector(".contact-form form");
 
 if (contactForm) {
 
     const submitButton = contactForm.querySelector("button[type='submit']");
     const formStatus = contactForm.querySelector(".form-status");
+    const messageField = contactForm.querySelector("#contact-message");
+    let messageCounter = null;
+
+    if (messageField) {
+        messageCounter = document.createElement("span");
+        messageCounter.className = "message-counter";
+        messageCounter.setAttribute("aria-live", "polite");
+        messageField.closest(".form-field").appendChild(messageCounter);
+
+        const updateMessageCounter = () => {
+            messageCounter.textContent = `${messageField.value.length} / ${messageField.maxLength}`;
+        };
+
+        messageField.addEventListener("input", updateMessageCounter);
+        updateMessageCounter();
+    }
 
     if (!submitButton || !formStatus) {
         console.error("Contact form is missing its submit button or status message.");
